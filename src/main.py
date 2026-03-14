@@ -1,25 +1,62 @@
+"""
+E-Commerce Scraper Main Entry Point
+
+This module orchestrates the entire web scraping workflow:
+1. Discovers categories and subcategories from the target site
+2. Follows pagination to collect all product links
+3. Scrapes product detail pages to extract rich data
+4. Deduplicates and cleans the data
+5. Exports to CSV files
+"""
+
 from scraper.crawler import discover_categories, get_all_products_from_subcategory
 from scraper.exporters import export_results
 
 def main():
-    print("Starting Scraper...")
+    """Main scraper workflow"""
+    print("=" * 60)
+    print("E-Commerce Scraper Starting")
+    print("=" * 60)
     
-    # 1. Discover all categories and subcategories
+    # Step 1: Discover all categories and subcategories
+    print("\n[Step 1] Discovering categories and subcategories...")
     categories = discover_categories()
-    print(f"Found {len(categories)} subcategories.")
+    
+    if not categories:
+        print("ERROR: No categories found. Aborting.")
+        return
+    
+    print(f"\n✓ Found {len(categories)} subcategories total.\n")
     
     all_products = []
     
-    # 2. Loop through each subcategory and scrape products
-    for cat in categories:
-        print(f"Scraping: {cat['category']} -> {cat['subcategory']}")
-        products = get_all_products_from_subcategory(cat['url'], cat['category'], cat['subcategory'])
-        all_products.extend(products)
+    # Step 2: Loop through each subcategory and scrape products
+    print("[Step 2] Scraping products from each subcategory...")
+    for idx, cat in enumerate(categories, 1):
+        category = cat['category']
+        subcategory = cat['subcategory']
+        url = cat['url']
+        
+        print(f"\n({idx}/{len(categories)}) Scraping: {category} > {subcategory}")
+        try:
+            products = get_all_products_from_subcategory(url, category, subcategory)
+            all_products.extend(products)
+            print(f"  ✓ Collected {len(products)} products")
+        except Exception as e:
+            print(f"  ✗ Error scraping {category} > {subcategory}: {e}")
+            continue
     
-    # 3. Export to CSVs
-    print(f"Scraping complete. Found {len(all_products)} items. Exporting...")
-    export_results(all_products)
-    print("Success! Check the /data folder.")
+    # Step 3: Export to CSVs
+    print(f"\n[Step 3] Processing and exporting data...")
+    print(f"Total products collected: {len(all_products)}")
+    
+    if all_products:
+        export_results(all_products)
+        print("\n" + "=" * 60)
+        print("✓ Scraping complete! Check the /data folder.")
+        print("=" * 60)
+    else:
+        print("\n✗ No products were scraped. Check for errors above.")
 
 if __name__ == "__main__":
     main()
