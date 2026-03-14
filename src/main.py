@@ -9,6 +9,12 @@ This module orchestrates the entire web scraping workflow:
 5. Exports to CSV files
 """
 
+import sys
+from pathlib import Path
+
+# Add src directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent))
+
 from scraper.crawler import discover_categories, get_all_products_from_subcategory
 from scraper.exporters import export_results
 
@@ -26,7 +32,7 @@ def main():
         print("ERROR: No categories found. Aborting.")
         return
     
-    print(f"\n✓ Found {len(categories)} subcategories total.\n")
+    print(f"\n[OK] Found {len(categories)} subcategories total.\n")
     
     all_products = []
     
@@ -41,9 +47,9 @@ def main():
         try:
             products = get_all_products_from_subcategory(url, category, subcategory)
             all_products.extend(products)
-            print(f"  ✓ Collected {len(products)} products")
+            print(f"  [OK] Collected {len(products)} products")
         except Exception as e:
-            print(f"  ✗ Error scraping {category} > {subcategory}: {e}")
+            print(f"  [ERROR] Error scraping {category} > {subcategory}: {e}")
             continue
     
     # Step 3: Export to CSVs
@@ -53,10 +59,10 @@ def main():
     if all_products:
         export_results(all_products)
         print("\n" + "=" * 60)
-        print("✓ Scraping complete! Check the /data folder.")
+        print("[OK] Scraping complete! Check the /data folder.")
         print("=" * 60)
     else:
-        print("\n✗ No products were scraped. Check for errors above.")
+        print("\n[ERROR] No products were scraped. Check for errors above.")
 
 if __name__ == "__main__":
     main()
